@@ -1,0 +1,7 @@
+pyautogui
+pyperclip
+mido
+python-rtmidi
+pycaw
+comtypes
+PyQt5
