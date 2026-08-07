@@ -1,7 +1,10 @@
-pyautogui
-pyperclip
-mido
-python-rtmidi
-pycaw
-comtypes
-PyQt5
+# Pinned to the versions this project is known to run on.
+# Regenerate with: .venv\Scripts\python.exe -m pip freeze
+
+mido==1.3.3              # MIDI message parsing
+python-rtmidi==1.5.8     # MIDI backend used by mido
+pycaw==20251023          # Windows Core Audio (volume, mute, sessions)
+comtypes==1.4.16         # COM bindings required by pycaw
+psutil==7.2.2            # process names for audio sessions (pycaw dependency)
+PyQt5==5.15.11           # on-screen overlay
+PyAutoGUI==0.9.54        # media key presses

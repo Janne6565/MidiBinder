@@ -16,7 +16,10 @@
     "MilesMorales.exe",
     "League of Legends.exe",
     "StarCitizen.exe",
-    "LeagueClientUx.exe"
+    "LeagueClientUx.exe",
+    "BF2042.exe",
+    "Hades2.exe",
+    "steamwebhelper.exe"
   ],
   "3": [
     "Spotify.exe"
@@ -27,5 +30,6 @@
     "brave.exe",
     "opera.exe",
     "firefox.exe"
-  ]
+  ],
+  "6": []
 }

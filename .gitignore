@@ -1,0 +1,15 @@
+# Spotify OAuth token cache — contains live access/refresh tokens, never commit
+.cache
+
+# Local secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE
+.idea/
