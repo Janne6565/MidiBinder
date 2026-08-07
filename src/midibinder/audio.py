@@ -19,6 +19,7 @@ threads' storage.
 """
 
 import threading
+import time
 
 from comtypes import CLSCTX_ALL, CoInitialize, POINTER, cast
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume, ISimpleAudioVolume
@@ -227,12 +228,12 @@ class DeviceWatcher(threading.Thread):
                     self._reapply()
             except Exception as e:
                 print(f"[ERROR] Device watcher: {e}")
-            threading.Event().wait(DEVICE_POLL_INTERVAL)
+            time.sleep(DEVICE_POLL_INTERVAL)
 
     def _reapply(self):
         for delay in self.SETTLE_DELAYS:
             if delay:
-                threading.Event().wait(delay)
+                time.sleep(delay)
             try:
                 self.on_change()
             except Exception as e:
