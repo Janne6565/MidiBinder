@@ -19,7 +19,10 @@
     "LeagueClientUx.exe",
     "BF2042.exe",
     "Hades2.exe",
-    "steamwebhelper.exe"
+    "steamwebhelper.exe",
+    "Raft.exe",
+    "Dungeons-Win64-Shipping.exe",
+    "Dungeons.exe"
   ],
   "3": [
     "Spotify.exe"
@@ -31,5 +34,7 @@
     "opera.exe",
     "firefox.exe"
   ],
-  "6": []
+  "6": [
+    "WhatsApp.Root.exe"
+  ]
 }
