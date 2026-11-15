@@ -1,0 +1,12 @@
+{
+  "Beamer": {
+    "displays_on": ["BenQ PJ"],
+    "displays_off": ["KG271U", "MNT", "QG241Y E"],
+    "audio_output": "BenQ PJ"
+  },
+  "Desk": {
+    "displays_on": ["KG271U", "MNT", "QG241Y E"],
+    "displays_off": ["BenQ PJ"],
+    "audio_output": "ThinkPad USB-C Dock"
+  }
+}

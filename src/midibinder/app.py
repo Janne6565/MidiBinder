@@ -6,6 +6,9 @@ Threading model
                     pending value + dirty flag).
 * Refresh thread  — applies pending volume changes and updates the pad lights.
 * Device watcher  — notices default-output changes and asks for a re-apply.
+* Profile switch  — short-lived, one at a time; changes the display topology
+                    and default output. It touches no cached volume interface,
+                    and the device watcher picks up the output change from there.
 * Main thread     — owns the Qt event loop for the overlay.
 
 All Core Audio writes happen on the refresh thread. Keeping COM work on one
@@ -16,8 +19,8 @@ threads set flags instead of calling into pycaw directly.
 import threading
 import time
 
-from . import actions, overlay, soundclasses
-from .audio import AudioController, DeviceWatcher
+from . import actions, displays, overlay, profiles, soundclasses
+from .audio import AudioController, DeviceWatcher, get_default_device_name
 from .config import (
     ASSIGN_NOTE_TO_CLASS,
     CC_MASTER_VOLUME,
@@ -29,6 +32,8 @@ from .config import (
     MEDIA_KEY_NOTES,
     NOTE_TOGGLE_MUTE,
     POLL_INTERVAL,
+    PROFILE_NOTES,
+    PROFILE_STATE_INTERVAL,
 )
 from .focus import get_focused_app
 from .midi import MidiController
@@ -57,6 +62,16 @@ class App:
         self.touched_classes = set()
         self.master_touched = False
 
+        self.profiles = profiles.load()
+        for note, name in PROFILE_NOTES.items():
+            if name not in self.profiles:
+                print(f"[WARN] Pad {note} maps to unknown profile '{name}'")
+        self.profile_switcher = profiles.ProfileSwitcher(
+            on_finished=self._refresh_profile_state)
+        # Names of profiles the system currently matches; drives the pad lights.
+        self.active_profiles = set()
+        self._profile_state_checked = 0.0
+
         self.midi = MidiController(
             on_note=self.on_note,
             on_control=self.on_control,
@@ -74,6 +89,15 @@ class App:
             actions.press_key(MEDIA_KEY_NOTES[note])
         elif note == NOTE_TOGGLE_MUTE:
             self.audio.toggle_global_mute()
+        elif note in PROFILE_NOTES:
+            self.switch_profile(PROFILE_NOTES[note])
+
+    def switch_profile(self, name):
+        profile = self.profiles.get(name)
+        if profile is None:
+            print(f"[WARN] No profile named '{name}' in profiles.json")
+            return
+        self.profile_switcher.switch(profile)
 
     def on_control(self, control, value):
         if control in CC_TO_CLASS:
@@ -134,6 +158,28 @@ class App:
         for note, class_id in ASSIGN_NOTE_TO_CLASS.items():
             in_class = app is not None and app in self.classes.get(str(class_id), [])
             self.midi.set_light(note, in_class)
+
+        # Reading the display topology and default device is cheap but not
+        # free, so it runs on its own slower cadence. Skipped mid-switch, when
+        # the state is in flux; the switcher refreshes it when done.
+        if (not self.profile_switcher.busy
+                and time.time() - self._profile_state_checked >= PROFILE_STATE_INTERVAL):
+            self._refresh_profile_state()
+        for note, name in PROFILE_NOTES.items():
+            self.midi.set_light(note, name in self.active_profiles)
+
+    def _refresh_profile_state(self):
+        self._profile_state_checked = time.time()
+        try:
+            active = displays.active_display_names()
+            default_output = get_default_device_name()
+        except Exception as e:
+            print(f"[ERROR] Reading profile state: {e}")
+            return
+        self.active_profiles = {
+            name for name, profile in self.profiles.items()
+            if profiles.is_active(profile, active, default_output)
+        }
 
     def refresh_loop(self):
         while True:

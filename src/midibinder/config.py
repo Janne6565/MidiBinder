@@ -10,6 +10,7 @@ from pathlib import Path
 # working directory it was launched from.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SOUND_CLASSES_FILE = PROJECT_ROOT / "soundClasses.json"
+PROFILES_FILE = PROJECT_ROOT / "profiles.json"
 
 # Prefix-matched against mido's port list, so the trailing port index that
 # Windows appends ("... 0", "... 1") does not need to be known up front.
@@ -54,6 +55,7 @@ CLASS_COLORS = {
 NOTE_COLORS = {
     33: 127, 34: 127, 35: 127, 81: 127, 82: 127, 83: 127,
     57: 126, 58: 1, 59: 127, 60: 1, 73: 1, 74: 127, 75: 126, 76: 126,
+    25: 127, 26: 127,
 }
 
 # Pad that assigns the focused app to a class -> class id.
@@ -78,6 +80,20 @@ MEDIA_KEY_NOTES = {74: "playpause", 75: "prevtrack", 76: "nexttrack"}
 
 # Pad that toggles the system mute.
 NOTE_TOGGLE_MUTE = 73
+
+# --- Configuration profiles --------------------------------------------------
+# Pad -> profile name in profiles.json. The pad is lit while the system matches
+# that profile.
+PROFILE_NOTES = {25: "Beamer", 26: "Desk"}
+
+# Presses within this many seconds after a switch finishes are ignored.
+PROFILE_SWITCH_COOLDOWN = 3.0
+
+# How long to wait for a monitor's audio device to appear after turning it on.
+PROFILE_AUDIO_WAIT = 10.0
+
+# How often the profile pad lights re-check the real display/audio state.
+PROFILE_STATE_INTERVAL = 1.0
 
 # --- Overlay -----------------------------------------------------------------
 

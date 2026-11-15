@@ -20,8 +20,10 @@ threads' storage.
 
 import threading
 import time
+import warnings
 
 from comtypes import CLSCTX_ALL, CoInitialize, POINTER, cast
+from pycaw.constants import DEVICE_STATE, EDataFlow, ERole
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume, ISimpleAudioVolume
 
 from .config import DEVICE_POLL_INTERVAL
@@ -93,6 +95,46 @@ def get_default_device_id():
     except Exception as e:
         print(f"[ERROR] Reading default audio device id: {e}")
         return None
+
+
+def get_default_device_name():
+    """Friendly name of the current default output, or None."""
+    device = get_default_device()
+    return _device_name(device) if device is not None else None
+
+
+def find_output_device(name_fragment: str):
+    """(id, friendly name) of the one active output whose name contains
+    ``name_fragment`` (case-insensitive), or None if no device matches.
+
+    Raises ValueError if the fragment is ambiguous, so a vague profile entry
+    fails loudly instead of picking an arbitrary device.
+    """
+    _ensure_com()
+    fragment = name_fragment.lower()
+    # GetAllDevices reads every property of every device and warns about the
+    # ones some drivers refuse to expose; that noise is harmless here.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        devices = AudioUtilities.GetAllDevices(
+            EDataFlow.eRender.value, DEVICE_STATE.ACTIVE.value)
+    matches = [(d.id, d.FriendlyName) for d in devices
+               if d.FriendlyName and fragment in d.FriendlyName.lower()]
+    if len(matches) > 1:
+        raise ValueError(f"'{name_fragment}' matches several outputs: "
+                         f"{[name for _, name in matches]}")
+    return matches[0] if matches else None
+
+
+def set_default_output(device_id: str):
+    """Make ``device_id`` the default output for every role.
+
+    Windows keeps separate defaults for console, multimedia and communications;
+    setting only one leaves e.g. Discord on the old device.
+    """
+    _ensure_com()
+    AudioUtilities.SetDefaultDevice(
+        device_id, roles=[ERole.eConsole, ERole.eMultimedia, ERole.eCommunications])
 
 
 class AudioController:

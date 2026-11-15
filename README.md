@@ -22,6 +22,9 @@ overlay, which fades in on change and is click-through.
   assignment pads light when the focused app belongs to that class.
 - **Follows your output device.** Switching output (speakers → headphones)
   is picked up automatically; no restart needed.
+- **Configuration profiles.** One pad press turns monitors on/off and sets the
+  default audio output together (e.g. *Beamer* vs. *Desk*). The pad of the
+  profile the system currently matches is lit.
 
 ---
 
@@ -74,11 +77,14 @@ Open the Startup folder with <kbd>Win</kbd>+<kbd>R</kbd> → `shell:startup`.
 ```
 run.pyw                  launcher — the autostart shortcut's target
 soundClasses.json        which app belongs to which class (written at runtime)
+profiles.json            configuration profiles: monitors + audio output
 requirements.txt         pinned dependencies
 src/midibinder/
 ├── app.py               wiring: MIDI input → audio, lights, overlay
 ├── config.py            all tunables and the controller mapping
 ├── audio.py             Core Audio: volume, mute, sessions, device watching
+├── displays.py          monitor on/off via the CCD API (SetDisplayConfig)
+├── profiles.py          load and apply configuration profiles
 ├── midi.py              port discovery, input loop, pad lighting
 ├── overlay.py           the on-screen volume card
 ├── soundclasses.py      load/save the app-to-class mapping
@@ -97,6 +103,7 @@ the controller means editing one file.
 | `Midi` | blocks on the input port; records intent only |
 | `Refresh` | applies pending volume changes, updates pad lights (10 Hz) |
 | `DeviceWatcher` | notices default-output changes (1 Hz) |
+| `ProfileSwitch` | short-lived; applies one profile, then exits |
 
 All Core Audio *writes* happen on the `Refresh` thread. The MIDI and watcher
 threads set a flag rather than calling into pycaw, which keeps COM interfaces
@@ -132,6 +139,7 @@ Which apps belong to a class is **not** set here — it lives in
 | `LAUNCH_NOTES` | pad → executable to launch |
 | `MEDIA_KEY_NOTES` | pad → media key to send |
 | `NOTE_TOGGLE_MUTE` | pad that toggles system mute |
+| `PROFILE_NOTES` | pad → configuration profile it applies |
 | `NOTE_COLORS` | pad → velocity used to light it |
 
 To find the note numbers your controller sends, set
@@ -139,6 +147,34 @@ To find the note numbers your controller sends, set
 
 `MIDI_DEVICE_PREFIX` is matched as a *prefix*, so the trailing port number
 Windows appends (`DJControl Instinct P8 0`) does not need to be hardcoded.
+
+### Configuration profiles
+
+Profiles are defined in `profiles.json`; `PROFILE_NOTES` in `config.py` maps
+pads to them.
+
+```json
+{
+  "Beamer": {
+    "displays_on":  ["BenQ PJ"],
+    "displays_off": ["KG271U", "MNT", "QG241Y E"],
+    "audio_output": "BenQ PJ"
+  }
+}
+```
+
+- **Displays** are monitor names as Windows shows them (Settings → Display →
+  Advanced display). Monitors a profile does not mention are left alone.
+- **`audio_output`** is part of the output device's name and must match exactly
+  one active device.
+- Windows restores the arrangement (positions, resolution, primary) you last
+  used with that exact set of monitors. To change a profile's layout, apply it
+  and rearrange the monitors once in Windows settings.
+- A switch takes a few seconds; presses during it and for
+  `PROFILE_SWITCH_COOLDOWN` seconds after are ignored.
+- A monitor's HDMI audio device only exists while the monitor is on, so the
+  audio is switched *before* turning a monitor off and *after* turning one on
+  (waiting up to `PROFILE_AUDIO_WAIT` seconds for the device to appear).
 
 ---
 
