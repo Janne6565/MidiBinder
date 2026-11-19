@@ -25,6 +25,9 @@ overlay, which fades in on change and is click-through.
 - **Configuration profiles.** One pad press turns monitors on/off and sets the
   default audio output together (e.g. *Beamer* vs. *Desk*). The pad of the
   profile the system currently matches is lit.
+- **Keeps HyperHDR on the projector.** Windows renumbers displays
+  (`\\.\DISPLAY1`, `\\.\DISPLAY2`, …) after reboots, re-plugging or profile
+  switches; MidiBinder re-points HyperHDR's screen grabber automatically.
 
 ---
 
@@ -85,6 +88,7 @@ src/midibinder/
 ├── audio.py             Core Audio: volume, mute, sessions, device watching
 ├── displays.py          monitor on/off via the CCD API (SetDisplayConfig)
 ├── profiles.py          load and apply configuration profiles
+├── hyperhdr.py          keep HyperHDR's grabber on the right monitor
 ├── midi.py              port discovery, input loop, pad lighting
 ├── overlay.py           the on-screen volume card
 ├── soundclasses.py      load/save the app-to-class mapping
@@ -104,6 +108,7 @@ the controller means editing one file.
 | `Refresh` | applies pending volume changes, updates pad lights (10 Hz) |
 | `DeviceWatcher` | notices default-output changes (1 Hz) |
 | `ProfileSwitch` | short-lived; applies one profile, then exits |
+| `HyperHdrSync` | watches the projector's display number (0.5 Hz) |
 
 All Core Audio *writes* happen on the `Refresh` thread. The MIDI and watcher
 threads set a flag rather than calling into pycaw, which keeps COM interfaces
@@ -175,6 +180,26 @@ pads to them.
 - A monitor's HDMI audio device only exists while the monitor is on, so the
   audio is switched *before* turning a monitor off and *after* turning one on
   (waiting up to `PROFILE_AUDIO_WAIT` seconds for the device to appear).
+
+### HyperHDR
+
+HyperHDR stores its capture display as a Windows display number, which changes
+whenever the set of active monitors changes. `HyperHdrSync` checks the number of
+`HYPERHDR_DISPLAY` every `HYPERHDR_SYNC_INTERVAL` seconds and, when it differs
+from HyperHDR's setting, rewrites `systemGrabber.device` over the local JSON API
+(port `HYPERHDR_PORT`). Set `HYPERHDR_DISPLAY = None` to turn this off.
+
+Changing HyperHDR's config needs an admin login — API tokens are not enough.
+The password is read from the `HYPERHDR_PASSWORD` environment variable:
+
+```powershell
+setx HYPERHDR_PASSWORD "your-hyperhdr-password"   # then log out/in or restart MidiBinder
+```
+
+HyperHDR's `setconfig` replaces the *whole* configuration and fills missing
+parts with defaults, so the sync always reads the full config, changes the one
+field, and writes it all back. A rejected password disables the sync until
+restart, because repeated failed logins lock HyperHDR's API.
 
 ---
 

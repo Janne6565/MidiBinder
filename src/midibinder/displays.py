@@ -43,6 +43,7 @@ SDC_ALLOW_CHANGES = 0x400
 DISPLAYCONFIG_PATH_ACTIVE = 0x1
 DISPLAYCONFIG_PATH_MODE_IDX_INVALID = 0xFFFFFFFF
 
+_GET_SOURCE_NAME = 1
 _GET_TARGET_NAME = 2
 
 
@@ -96,6 +97,11 @@ class _TARGET_DEVICE_NAME(ctypes.Structure):
                 ("connectorInstance", ctypes.c_uint32),
                 ("monitorFriendlyDeviceName", ctypes.c_wchar * 64),
                 ("monitorDevicePath", ctypes.c_wchar * 128)]
+
+
+class _SOURCE_DEVICE_NAME(ctypes.Structure):
+    _fields_ = [("header", _DEVICE_INFO_HEADER),
+                ("viewGdiDeviceName", ctypes.c_wchar * 32)]
 
 
 def _query(flags):
@@ -163,6 +169,26 @@ def active_display_names():
     """Friendly names of the monitors that are currently on."""
     paths, _ = _query(QDC_ONLY_ACTIVE_PATHS)
     return {name for name in (_target_name(p.targetInfo) for p in paths) if name}
+
+
+def gdi_name(friendly_name):
+    """GDI device name (e.g. ``\\\\.\\DISPLAY2``) of an active monitor, or None.
+
+    This is the name screen-capture tools like HyperHDR store, and Windows
+    reassigns it whenever the set of active monitors changes.
+    """
+    paths, _ = _query(QDC_ONLY_ACTIVE_PATHS)
+    for path in paths:
+        name = _target_name(path.targetInfo)
+        if name and name.lower() == friendly_name.lower():
+            req = _SOURCE_DEVICE_NAME()
+            req.header.type = _GET_SOURCE_NAME
+            req.header.size = ctypes.sizeof(_SOURCE_DEVICE_NAME)
+            req.header.adapterId = path.sourceInfo.adapterId
+            req.header.id = path.sourceInfo.id
+            if _user32.DisplayConfigGetDeviceInfo(ctypes.byref(req)) == ERROR_SUCCESS:
+                return req.viewGdiDeviceName or None
+    return None
 
 
 def _resolve(names_by_key, wanted):

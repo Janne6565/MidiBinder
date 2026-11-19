@@ -95,6 +95,17 @@ PROFILE_AUDIO_WAIT = 10.0
 # How often the profile pad lights re-check the real display/audio state.
 PROFILE_STATE_INTERVAL = 1.0
 
+# --- HyperHDR ----------------------------------------------------------------
+# Keep HyperHDR's screen grabber on this monitor even when Windows renumbers
+# displays. None disables the sync.
+HYPERHDR_DISPLAY = "BenQ PJ"
+HYPERHDR_HOST = "127.0.0.1"
+HYPERHDR_PORT = 19444          # JSON API (TCP)
+# Admin password is read from this environment variable, never from the repo.
+HYPERHDR_PASSWORD_ENV = "HYPERHDR_PASSWORD"
+HYPERHDR_SYNC_INTERVAL = 2.0   # how often to check the monitor's display number
+HYPERHDR_RETRY_DELAY = 30.0    # back-off after HyperHDR was unreachable
+
 # --- Overlay -----------------------------------------------------------------
 
 OVERLAY_SHOW_DURATION = 2.0

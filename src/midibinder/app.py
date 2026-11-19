@@ -9,6 +9,8 @@ Threading model
 * Profile switch  — short-lived, one at a time; changes the display topology
                     and default output. It touches no cached volume interface,
                     and the device watcher picks up the output change from there.
+* HyperHDR sync   — polls the projector's GDI display name and rewrites
+                    HyperHDR's grabber device when Windows renumbers it.
 * Main thread     — owns the Qt event loop for the overlay.
 
 All Core Audio writes happen on the refresh thread. Keeping COM work on one
@@ -19,7 +21,7 @@ threads set flags instead of calling into pycaw directly.
 import threading
 import time
 
-from . import actions, displays, overlay, profiles, soundclasses
+from . import actions, displays, hyperhdr, overlay, profiles, soundclasses
 from .audio import AudioController, DeviceWatcher, get_default_device_name
 from .config import (
     ASSIGN_NOTE_TO_CLASS,
@@ -28,6 +30,7 @@ from .config import (
     CLASS_COLORS,
     CLASS_NAMES,
     DISPLAY_MIDI_INPUTS,
+    HYPERHDR_DISPLAY,
     LAUNCH_NOTES,
     MEDIA_KEY_NOTES,
     NOTE_TOGGLE_MUTE,
@@ -66,8 +69,9 @@ class App:
         for note, name in PROFILE_NOTES.items():
             if name not in self.profiles:
                 print(f"[WARN] Pad {note} maps to unknown profile '{name}'")
+        self.hyperhdr_sync = hyperhdr.HyperHdrSync() if HYPERHDR_DISPLAY else None
         self.profile_switcher = profiles.ProfileSwitcher(
-            on_finished=self._refresh_profile_state)
+            on_finished=self._after_profile_switch)
         # Names of profiles the system currently matches; drives the pad lights.
         self.active_profiles = set()
         self._profile_state_checked = 0.0
@@ -168,6 +172,11 @@ class App:
         for note, name in PROFILE_NOTES.items():
             self.midi.set_light(note, name in self.active_profiles)
 
+    def _after_profile_switch(self):
+        self._refresh_profile_state()
+        if self.hyperhdr_sync:
+            self.hyperhdr_sync.poke()
+
     def _refresh_profile_state(self):
         self._profile_state_checked = time.time()
         try:
@@ -215,6 +224,8 @@ class App:
         threading.Thread(target=self.midi.run_forever, daemon=True,
                          name="Midi").start()
         DeviceWatcher(on_change=self.on_device_changed).start()
+        if self.hyperhdr_sync:
+            self.hyperhdr_sync.start()
 
         # Blocks on the Qt event loop until the overlay closes.
         return overlay.run(self.get_levels)
