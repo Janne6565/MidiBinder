@@ -28,6 +28,8 @@ overlay, which fades in on change and is click-through.
 - **Keeps HyperHDR on the projector.** Windows renumbers displays
   (`\\.\DISPLAY1`, `\\.\DISPLAY2`, …) after reboots, re-plugging or profile
   switches; MidiBinder re-points HyperHDR's screen grabber automatically.
+- **Ambilight only when it makes sense.** HyperHDR's capture and forwarding run
+  only while the projector is on *and* is the audio output.
 
 ---
 
@@ -188,6 +190,16 @@ whenever the set of active monitors changes. `HyperHdrSync` checks the number of
 `HYPERHDR_DISPLAY` every `HYPERHDR_SYNC_INTERVAL` seconds and, when it differs
 from HyperHDR's setting, rewrites `systemGrabber.device` over the local JSON API
 (port `HYPERHDR_PORT`). Set `HYPERHDR_DISPLAY = None` to turn this off.
+
+The same thread gates ambilight: it is on only while `HYPERHDR_DISPLAY` is an
+active display **and** the default audio output contains
+`HYPERHDR_AMBILIGHT_OUTPUT` (`None` = display alone decides). Since the PC's
+HyperHDR forwards its image to the Pi rather than driving LEDs itself, "off"
+disables the `FORWARDER` (the Pi drops the PC's image) and the `SYSTEMGRABBER`
+(no capture). These are runtime switches — HyperHDR's saved config is never
+touched. The state is applied when the condition changes, so toggling ambilight
+by hand in HyperHDR sticks until the next change; after a HyperHDR restart the
+sync reconnects and re-applies it.
 
 Changing HyperHDR's config needs an admin login — API tokens are not enough.
 The password is read from the `HYPERHDR_PASSWORD` environment variable:

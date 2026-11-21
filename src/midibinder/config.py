@@ -99,6 +99,9 @@ PROFILE_STATE_INTERVAL = 1.0
 # Keep HyperHDR's screen grabber on this monitor even when Windows renumbers
 # displays. None disables the sync.
 HYPERHDR_DISPLAY = "BenQ PJ"
+# Ambilight only runs while HYPERHDR_DISPLAY is on AND the default audio output
+# contains this text. None = only require the display to be on.
+HYPERHDR_AMBILIGHT_OUTPUT = "BenQ PJ"
 HYPERHDR_HOST = "127.0.0.1"
 HYPERHDR_PORT = 19444          # JSON API (TCP)
 # Admin password is read from this environment variable, never from the repo.
